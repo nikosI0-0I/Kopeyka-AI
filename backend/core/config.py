@@ -5,7 +5,7 @@ Ensures that production configurations never silently fall back to SQLite.
 """
 
 from typing import List, Literal, Optional
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -48,6 +48,22 @@ class Settings(BaseSettings):
     )
     SQLITE_URL: str = "sqlite:///./kopeyka.db"
 
+    # LLM Assistant Settings
+    LLM_PROVIDER: Literal["gemini", "openai", "groq", "custom"] = "gemini"
+    LLM_API_KEY: Optional[str] = None
+    LLM_MODEL: str = "gemini-1.5-flash"
+    LLM_TIMEOUT_SECONDS: float = 30.0
+    LLM_MAX_TOKENS: int = 1000
+    LLM_TEMPERATURE: float = 0.2
+    LLM_BASE_URL: Optional[str] = None
+
+    # CSV Import Limits
+    MAX_CSV_UPLOAD_BYTES: int = 5 * 1024 * 1024  # 5 MB
+    MAX_CSV_IMPORT_ROWS: int = 5000
+
+    # Dedicated Live MySQL Test Database URL
+    TEST_DATABASE_URL: Optional[str] = None
+
     @field_validator("USE_SQLITE_FALLBACK")
     @classmethod
     def validate_sqlite_fallback(cls, v: bool, info) -> bool:
@@ -58,6 +74,24 @@ class Settings(BaseSettings):
                 "Production requires a dedicated MySQL instance."
             )
         return v
+
+    @model_validator(mode="after")
+    def validate_production_configuration(self) -> "Settings":
+        """Strictly validates configuration for production deployments."""
+        if self.ENVIRONMENT == "production":
+            if self.DEBUG:
+                raise ValueError("CRITICAL: DEBUG must be False in a production environment!")
+            if self.USE_SQLITE_FALLBACK:
+                raise ValueError("CRITICAL: USE_SQLITE_FALLBACK cannot be enabled in production!")
+
+            # Require strong database credentials
+            weak_passwords = {"", "password", "root", "admin", "123456", "kopeyka"}
+            if (not self.DATABASE_URL or "password" in self.DATABASE_URL) and self.DB_PASSWORD.lower() in weak_passwords:
+                raise ValueError(
+                    "CRITICAL: Insecure default database password detected for production environment! "
+                    "Please configure a strong DB_PASSWORD or DATABASE_URL."
+                )
+        return self
 
     def get_database_url(self) -> str:
         """Constructs or returns the effective database URL based on environment rules."""

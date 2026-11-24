@@ -28,6 +28,17 @@ from backend.schemas.analytics import (
     MetricChange,
     PeriodMetrics,
 )
+from backend.schemas.ai import (
+    AIChatRequest,
+    AIChatResponse,
+)
+from backend.schemas.csv_import import (
+    CSVRowValidationError,
+    CSVRowPreview,
+    CSVPreviewResponse,
+    CSVConfirmRequest,
+    CSVImportSummaryResponse,
+)
 
 __all__ = [
     "TransactionCreate",
@@ -50,4 +61,12 @@ __all__ = [
     "MonthlyComparisonResponse",
     "MetricChange",
     "PeriodMetrics",
+    "AIChatRequest",
+    "AIChatResponse",
+    "CSVRowValidationError",
+    "CSVRowPreview",
+    "CSVPreviewResponse",
+    "CSVConfirmRequest",
+    "CSVImportSummaryResponse",
 ]
+

@@ -10,6 +10,12 @@ from backend.models.category import Category
 from backend.models.transaction import Transaction
 from backend.models.budget import Budget
 
+pytestmark = pytest.mark.mysql
+
+# Enforce that MySQL tests only run when engine is MySQL
+if engine.dialect.name != "mysql":
+    pytest.skip("Skipping live MySQL tests: active database dialect is not MySQL.", allow_module_level=True)
+
 
 def test_real_mysql_connection_alive():
     """Confirms real MySQL is responding to queries."""

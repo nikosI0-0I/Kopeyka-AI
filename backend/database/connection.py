@@ -6,8 +6,10 @@ to SQLite.
 """
 
 import logging
+import re
 from typing import Generator, Tuple
 from sqlalchemy import create_engine, text
+from sqlalchemy.engine import make_url
 from sqlalchemy.orm import sessionmaker, Session
 from sqlalchemy.exc import OperationalError, SQLAlchemyError
 
@@ -16,6 +18,15 @@ from backend.database.base import Base
 from backend.database.seed import seed_categories
 
 logger = logging.getLogger(__name__)
+
+
+def mask_db_url(url_str: str) -> str:
+    """Masks database passwords so credentials never leak into logs or diagnostics."""
+    try:
+        url_obj = make_url(url_str)
+        return url_obj.render_as_string(hide_password=True)
+    except Exception:
+        return re.sub(r":([^@]+)@", ":***@", url_str)
 
 
 def create_db_engine(db_url: str):
@@ -47,7 +58,7 @@ except (OperationalError, SQLAlchemyError, Exception) as exc:
     # If connection fails, check whether fallback is explicitly allowed
     if settings.USE_SQLITE_FALLBACK and settings.ENVIRONMENT != "production":
         logger.warning(
-            f"Unable to connect to primary database at '{target_url}': {exc}. "
+            f"Unable to connect to primary database at '{mask_db_url(target_url)}'. "
             f"Explicit USE_SQLITE_FALLBACK is enabled for environment '{settings.ENVIRONMENT}'. "
             f"Falling back to local SQLite at '{settings.SQLITE_URL}'."
         )
@@ -57,8 +68,7 @@ except (OperationalError, SQLAlchemyError, Exception) as exc:
     else:
         # Strictly forbid silent fallback in production or when fallback is not opted-in
         error_msg = (
-            f"Failed to connect to primary database at '{target_url}'. "
-            f"Error: {exc}. "
+            f"Failed to connect to primary database at '{mask_db_url(target_url)}'. "
             f"In environment '{settings.ENVIRONMENT}' (USE_SQLITE_FALLBACK={settings.USE_SQLITE_FALLBACK}), "
             f"silent fallback is strictly forbidden. Please ensure your MySQL instance is running "
             f"and credentials in .env are correct."
@@ -88,18 +98,19 @@ def get_db() -> Generator[Session, None, None]:
 
 
 def check_database_connection() -> Tuple[bool, str]:
-    """Tests connectivity to the active database engine.
+    """Tests connectivity to the active database engine without leaking sensitive data.
 
     Returns:
         Tuple of (is_connected: bool, message: str)
     """
     try:
         with engine.connect() as conn:
-            result = conn.execute(text("SELECT 1")).scalar()
+            conn.execute(text("SELECT 1"))
             dialect = engine.dialect.name
-            return True, f"Successfully connected to {dialect.upper()} database (SELECT 1 -> {result})."
+            return True, f"Successfully connected to {dialect.upper()} database."
     except Exception as exc:
-        return False, f"Database connection failed: {str(exc)}"
+        logger.error(f"Database readiness check failed: {exc}")
+        return False, "Database connection is unavailable."
 
 
 def init_db(seed: bool = True) -> None:
