@@ -49,13 +49,11 @@ class Settings(BaseSettings):
     SQLITE_URL: str = "sqlite:///./kopeyka.db"
 
     # LLM Assistant Settings
-    LLM_PROVIDER: Literal["gemini", "openai", "groq", "custom"] = "gemini"
     LLM_API_KEY: Optional[str] = None
     LLM_MODEL: str = "gemini-1.5-flash"
     LLM_TIMEOUT_SECONDS: float = 30.0
     LLM_MAX_TOKENS: int = 1000
     LLM_TEMPERATURE: float = 0.2
-    LLM_BASE_URL: Optional[str] = None
 
     # CSV Import Limits
     MAX_CSV_UPLOAD_BYTES: int = 5 * 1024 * 1024  # 5 MB

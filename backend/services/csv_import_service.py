@@ -35,9 +35,14 @@ logger = logging.getLogger(__name__)
 # Maximum file size (5 MB default)
 MAX_CSV_BYTES = 5 * 1024 * 1024
 
+# Transaction type synonym map
+TRANSACTION_TYPE_MAP: Dict[str, str] = {
+    "income": "income", "in": "income", "credit": "income", "cr": "income", "+": "income",
+    "expense": "expense", "out": "expense", "debit": "expense", "dr": "expense", "-": "expense",
+}
+
 # Column header synonym mappings
-COLUMN_SYNONYMS: Dict[str, List[str]] = {
-    "date": [
+COLUMN_SYNONYMS: Dict[str, List[str]] = {    "date": [
         "date",
         "transaction_date",
         "trans_date",
@@ -440,12 +445,8 @@ class CSVImportService:
             # 3. Determine Type
             resolved_type: Optional[str] = None
             if raw_type:
-                clean_type = raw_type.strip().lower()
-                if clean_type in ("income", "in", "credit", "cr", "+"):
-                    resolved_type = "income"
-                elif clean_type in ("expense", "out", "debit", "dr", "-"):
-                    resolved_type = "expense"
-                else:
+                resolved_type = TRANSACTION_TYPE_MAP.get(raw_type.strip().lower())
+                if resolved_type is None:
                     row_errors.append(
                         CSVRowValidationError(
                             field="type",

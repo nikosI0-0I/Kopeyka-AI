@@ -56,12 +56,9 @@ class TransactionBase(BaseModel):
         if not isinstance(data, dict):
             return data
 
-        # Map 'name' or 'title' to 'description' if description is omitted
-        if not data.get("description"):
-            if data.get("name"):
-                data["description"] = data["name"]
-            elif data.get("title"):
-                data["description"] = data["title"]
+        # Map 'name' to 'description' if description is omitted
+        if not data.get("description") and data.get("name"):
+            data["description"] = data["name"]
 
         # Support signed numbers: negative amount indicates expense
         raw_amount = data.get("amount")

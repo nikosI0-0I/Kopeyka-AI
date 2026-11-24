@@ -27,8 +27,8 @@ router = APIRouter(
     "/assistant/chat",
     response_model=AIChatResponse,
     status_code=status.HTTP_200_OK,
-    summary="Ask financial question to AI Assistant (specification alias)",
-    include_in_schema=True,
+    summary="Ask financial question to AI Assistant (alias)",
+    include_in_schema=False,
 )
 def chat_with_assistant(
     payload: AIChatRequest,
