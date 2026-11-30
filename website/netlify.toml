@@ -1,0 +1,7 @@
+# The site's base directory is "website", and paths here are relative to it.
+# The static files (index.html, styles.css, script.js, assets/) live directly
+# in this folder, so publish "." (not "website", which would resolve to
+# website/website).
+[build]
+  publish = "."
+  command = ""
