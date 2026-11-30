@@ -50,6 +50,10 @@ python -m backend.manage create-admin
 
 The command prompts for name, email, and password without echoing the password. There are no default admin credentials. Sign in with that account to see **Admin Panel**. It supports changing names/roles, disabling or reactivating users, and opening their financial workspaces. A current administrator cannot disable or demote themselves.
 
+## Separate online preview
+
+Use the [Render preview setup](docs/preview-deployment.md) to deploy **refactor** to a new service with its own PostgreSQL database. The existing site and main branch stay separate. Free hosting is intended for temporary testing.
+
 ## Run with Docker Compose
 
 1. Copy `.env.example` to `.env` in the repository root.

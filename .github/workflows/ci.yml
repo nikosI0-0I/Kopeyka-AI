@@ -33,6 +33,7 @@ jobs:
         working-directory: frontend
       - run: docker build -f backend/Dockerfile -t kopeyka-backend:test .
       - run: docker build -t kopeyka-frontend:test frontend
+      - run: docker build -f deploy/preview.Dockerfile -t kopeyka-preview:test .
   mysql:
     runs-on: ubuntu-latest
     services:
@@ -57,3 +58,30 @@ jobs:
       - run: pip install -r backend/requirements.txt
       - run: python -m alembic upgrade head
       - run: python -m pytest -m mysql -q
+
+  postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: kopeyka_test
+          POSTGRES_PASSWORD: test-only-postgres-secret
+          POSTGRES_DB: kopeyka_preview_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd="pg_isready -U kopeyka_test -d kopeyka_preview_test"
+          --health-interval=5s --health-timeout=5s --health-retries=15
+    env:
+      DATABASE_URL: postgresql+psycopg://kopeyka_test:test-only-postgres-secret@127.0.0.1:5432/kopeyka_preview_test
+      TEST_DATABASE_URL: postgresql+psycopg://kopeyka_test:test-only-postgres-secret@127.0.0.1:5432/kopeyka_preview_test
+      JWT_SECRET: ci-only-postgres-key-not-for-deployment-123456789
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r deploy/requirements.txt
+      - run: python -m alembic upgrade head
+      - run: python -m alembic check
+      - run: python -m pytest -m postgres -q

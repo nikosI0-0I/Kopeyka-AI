@@ -4,7 +4,7 @@ Validated locally on Windows on 2026-11-30.
 
 | Check | Result |
 | --- | --- |
-| Backend `python -m pytest -q` | 116 passed, 3 skipped |
+| Backend `python -m pytest -q` | 121 passed, 4 skipped |
 | Backend `python -m flake8 backend` | Passed configured correctness checks |
 | Alembic upgrade and `alembic check` | Passed on SQLite; no schema drift |
 | Legacy-data migration regression | Existing records preserved in disabled legacy workspace |
@@ -21,9 +21,9 @@ Backend tests cover token validation, rotation and revocation; inactive accounts
 
 ## Checks requiring another environment
 
-- Docker is not installed locally, so Docker image builds and the Compose stack have not been executed here.
-- Live MySQL tests and two live AI tests were skipped. No external AI credentials were supplied.
-- The GitHub Actions workflow includes Docker builds and a MySQL integration job, but has not run remotely because this work has not been pushed.
+- Docker is not installed locally. GitHub Actions for commit a848970 passed both original image builds and the live MySQL job; the full Compose stack has not been launched locally.
+- Local live MySQL/PostgreSQL tests and two live AI tests were skipped. No external AI credentials were supplied.
+- The preview deployment adds a combined hosting image and a PostgreSQL integration job. Hosting route tests and Render Blueprint schema validation passed locally; deployment still requires a Render account.
 - Pytest reports six upstream FastAPI/Starlette deprecation warnings, with no failures.
 - The complete npm audit reports 18 moderate findings through development-only Jest dependencies (`glob` / `minimatch`). No runtime dependencies are affected in the current audit. npm's proposed complete fix changes the Jest major version; it was not applied automatically. Review these tooling updates before using untrusted test projects or glob patterns.
 

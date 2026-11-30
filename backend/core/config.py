@@ -103,6 +103,10 @@ class Settings(BaseSettings):
     def get_database_url(self) -> str:
         """Constructs or returns the effective database URL based on environment rules."""
         if self.DATABASE_URL:
+            # Hosted Postgres providers use a generic URL; explicitly select psycopg 3.
+            for prefix in ("postgresql://", "postgres://"):
+                if self.DATABASE_URL.startswith(prefix):
+                    return "postgresql+psycopg://" + self.DATABASE_URL[len(prefix):]
             return self.DATABASE_URL
         if self.ENVIRONMENT != "production":
             return self.SQLITE_URL
