@@ -123,7 +123,7 @@ The existing parser supports alternate headers, European decimal formats, and du
 
 ## AI configuration
 
-The inherited client currently uses **Google Gemini**. Set `LLM_API_KEY` and an available `LLM_MODEL` in `backend/.env` or Compose's root `.env`. The example selects `gemini-2.5-flash-lite`; model availability depends on your provider account. The default follows the available Flash-Lite model listed in [Google's lifecycle documentation](https://aistudio.google.com/docs/deprecations). No external key is bundled. Without a key the assistant returns a clear service-unavailable message; finance features continue working.
+The inherited client currently uses **Google Gemini**. Set `LLM_API_KEY` and an available `LLM_MODEL` in `backend/.env` or Compose's root `.env`. The example selects `gemini-3.5-flash-lite`; model availability depends on your provider account. The default uses [Gemini 3.5 Flash-Lite](https://aistudio.google.com/docs/models/gemini-3.5-flash-lite), verified with the deployed preview's account. No external key is bundled. Without a key the assistant returns a clear service-unavailable message; finance features continue working.
 
 The selected workspace's financial summaries are sent to the configured AI provider when a user asks a question. The client renders responses as plain text. Mocked tests verify that another user's amounts do not enter that context.
 

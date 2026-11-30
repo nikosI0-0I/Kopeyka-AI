@@ -23,7 +23,7 @@ services:
       - key: CORS_ORIGINS
         value: '[]'
       - key: LLM_MODEL
-        value: gemini-2.5-flash-lite
+        value: gemini-3.5-flash-lite
 databases:
   - name: kopeyka-refactor-preview-db
     databaseName: kopeyka_preview

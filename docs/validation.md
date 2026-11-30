@@ -28,3 +28,7 @@ Backend tests cover token validation, rotation and revocation; inactive accounts
 - The complete npm audit reports 18 moderate findings through development-only Jest dependencies (`glob` / `minimatch`). No runtime dependencies are affected in the current audit. npm's proposed complete fix changes the Jest major version; it was not applied automatically. Review these tooling updates before using untrusted test projects or glob patterns.
 
 This record describes verified behavior, not a production deployment or a complete security audit.
+
+## Live preview AI verification
+
+On 2026-11-30, the preview was redeployed with its Gemini key stored only in Render. The previous model returned HTTP 404 for this account. After selecting `gemini-3.5-flash-lite`, AI chat correctly reported the sample account's total recorded spending of EUR 12.50. No real user financial data was used in the test.

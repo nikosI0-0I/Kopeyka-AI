@@ -55,7 +55,7 @@ class Settings(BaseSettings):
 
     # LLM Assistant Settings
     LLM_API_KEY: Optional[str] = None
-    LLM_MODEL: str = "gemini-2.5-flash-lite"
+    LLM_MODEL: str = "gemini-3.5-flash-lite"
     LLM_TIMEOUT_SECONDS: float = 30.0
     LLM_MAX_TOKENS: int = 1000
     LLM_TEMPERATURE: float = 0.2
