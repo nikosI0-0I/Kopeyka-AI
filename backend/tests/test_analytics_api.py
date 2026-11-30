@@ -1,3 +1,5 @@
+from backend.tests.helpers import authenticate_test_client
+from backend.tests.helpers import SessionLocal
 """Automated test suite for Phase 5: Financial Analytics, Summaries, Breakdowns, and Trends."""
 
 from datetime import date
@@ -5,7 +7,7 @@ from decimal import Decimal
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
+from backend.tests.helpers import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from backend.main import app
@@ -41,6 +43,7 @@ def api_client():
 
     app.dependency_overrides[get_db] = override_get_db
     with TestClient(app) as client:
+        authenticate_test_client(client)
         yield client
 
     app.dependency_overrides.clear()
@@ -265,6 +268,7 @@ def test_invalid_query_parameters(api_client):
 def test_mysql_live_analytics():
     """Validates overview, summary, breakdown, and comparison against real live MySQL server."""
     with TestClient(app) as client:
+        authenticate_test_client(client)
         # Create test transactions in MySQL
         tx1 = client.post("/transactions", json={
             "amount": 2400.00,

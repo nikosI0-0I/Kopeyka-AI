@@ -1,3 +1,5 @@
+from backend.tests.helpers import authenticate_test_client
+from backend.tests.helpers import SessionLocal
 """Comprehensive tests for CSV Transaction Import and backend stabilization.
 
 Covers:
@@ -16,7 +18,7 @@ import io
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
+from backend.tests.helpers import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from backend.database.base import Base
@@ -55,6 +57,7 @@ def api_client():
 
     app.dependency_overrides[get_db] = override_get_db
     with TestClient(app) as client:
+        authenticate_test_client(client)
         client.session_maker = TestingSessionLocal
         yield client
 

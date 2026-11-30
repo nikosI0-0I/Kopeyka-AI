@@ -20,7 +20,7 @@ config = context.config
 # Dynamically set sqlalchemy.url from our application settings if not explicitly configured
 current_url = config.get_main_option("sqlalchemy.url")
 if not current_url or "driver://user:pass@localhost/dbname" in current_url:
-    config.set_main_option("sqlalchemy.url", settings.get_database_url())
+    config.set_main_option("sqlalchemy.url", settings.get_database_url().replace("%", "%%"))
 
 # Interpret the config file for Python logging.
 # This line sets up loggers basically.

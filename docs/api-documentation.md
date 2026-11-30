@@ -1,3 +1,5 @@
+> Multi-user update: business endpoints now require Bearer authentication and user ownership. See [authentication.md](authentication.md) and the root README for the current account, calendar, and deployment behavior.
+
 # Kopeyka AI — REST API Reference Documentation
 
 This document describes all endpoints provided by the Kopeyka AI FastAPI backend, including HTTP methods, URL parameters, request payloads, response structures, and HTTP status codes.

@@ -1,3 +1,5 @@
+from backend.tests.helpers import authenticate_test_client
+from backend.tests.helpers import SessionLocal
 """Automated test suite for Phase 4: Category and Budget Management & Real-time Calculations."""
 
 from datetime import date
@@ -5,12 +7,12 @@ from decimal import Decimal
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
+from backend.tests.helpers import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from backend.main import app
 from backend.database.base import Base
-from backend.database.connection import get_db, SessionLocal
+from backend.database.connection import get_db
 from backend.database.seed import seed_categories
 from backend.models.category import Category
 from backend.models.budget import Budget
@@ -43,6 +45,7 @@ def api_client():
 
     app.dependency_overrides[get_db] = override_get_db
     with TestClient(app) as client:
+        authenticate_test_client(client)
         yield client
 
     app.dependency_overrides.clear()
@@ -324,6 +327,7 @@ def test_transactions_from_different_months_do_not_affect_budget(api_client):
 def test_mysql_live_categories_and_budgets():
     """Verifies category and budget API endpoints against real live MySQL instance."""
     with TestClient(app) as client:
+        authenticate_test_client(client)
         # 1. Create unique custom category in MySQL
         cat_res = client.post("/categories", json={"name": "Live MySQL Workshop", "type": "expense"})
         assert cat_res.status_code == 201

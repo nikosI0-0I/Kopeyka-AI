@@ -1,3 +1,5 @@
+from backend.tests.helpers import authenticate_test_client
+from backend.tests.helpers import SessionLocal
 """Automated test suite for Phase 6: AI Financial Assistant with Mocked & Configured Providers."""
 
 from datetime import date
@@ -6,12 +8,12 @@ from unittest.mock import MagicMock, patch
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
+from backend.tests.helpers import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from backend.main import app
 from backend.database.base import Base
-from backend.database.connection import get_db, SessionLocal
+from backend.database.connection import get_db
 from backend.database.seed import seed_categories
 from backend.core.llm_client import LLMClient
 from backend.services.financial_context_service import FinancialContextService
@@ -44,6 +46,7 @@ def api_client():
 
     app.dependency_overrides[get_db] = override_get_db
     with TestClient(app) as client:
+        authenticate_test_client(client)
         client.session_maker = TestingSessionLocal
         yield client
 

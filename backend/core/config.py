@@ -4,6 +4,8 @@ Handles configuration loading using Pydantic Settings with strict validation.
 Ensures that production configurations never silently fall back to SQLite.
 """
 
+import secrets
+from sqlalchemy.engine import URL
 from typing import List, Literal, Optional
 from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -19,7 +21,10 @@ class Settings(BaseSettings):
     )
 
     # General App settings
-    APP_NAME: str = "Kopeyka AI API"
+    APP_NAME: str = "KopeykaAIMulti-User"
+    JWT_SECRET: str = Field(default_factory=lambda: secrets.token_urlsafe(48), min_length=32)
+    ACCESS_TOKEN_MINUTES: int = Field(default=15, ge=1, le=60)
+    REFRESH_TOKEN_DAYS: int = Field(default=7, ge=1, le=30)
     ENVIRONMENT: Literal["development", "testing", "production"] = "development"
     DEBUG: bool = False
     HOST: str = "127.0.0.1"
@@ -50,7 +55,7 @@ class Settings(BaseSettings):
 
     # LLM Assistant Settings
     LLM_API_KEY: Optional[str] = None
-    LLM_MODEL: str = "gemini-1.5-flash"
+    LLM_MODEL: str = "gemini-2.5-flash-lite"
     LLM_TIMEOUT_SECONDS: float = 30.0
     LLM_MAX_TOKENS: int = 1000
     LLM_TEMPERATURE: float = 0.2
@@ -77,6 +82,10 @@ class Settings(BaseSettings):
     def validate_production_configuration(self) -> "Settings":
         """Strictly validates configuration for production deployments."""
         if self.ENVIRONMENT == "production":
+            if "JWT_SECRET" not in self.model_fields_set or len(self.JWT_SECRET) < 32 or self.JWT_SECRET.startswith("replace-"):
+                raise ValueError("Production requires an explicit JWT_SECRET of at least 32 characters.")
+            if self.DATABASE_URL and self.DATABASE_URL.startswith("sqlite"):
+                raise ValueError("SQLite is for development only.")
             if self.DEBUG:
                 raise ValueError("CRITICAL: DEBUG must be False in a production environment!")
             if self.USE_SQLITE_FALLBACK:
@@ -95,7 +104,9 @@ class Settings(BaseSettings):
         """Constructs or returns the effective database URL based on environment rules."""
         if self.DATABASE_URL:
             return self.DATABASE_URL
-        return f"mysql+pymysql://{self.DB_USER}:{self.DB_PASSWORD}@{self.DB_HOST}:{self.DB_PORT}/{self.DB_NAME}"
+        if self.ENVIRONMENT != "production":
+            return self.SQLITE_URL
+        return URL.create("mysql+pymysql", username=self.DB_USER, password=self.DB_PASSWORD, host=self.DB_HOST, port=self.DB_PORT, database=self.DB_NAME).render_as_string(hide_password=False)
 
 
 settings = Settings()

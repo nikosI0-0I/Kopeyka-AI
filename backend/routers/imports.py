@@ -7,7 +7,7 @@ import logging
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 from sqlalchemy.orm import Session
 
-from backend.database.connection import get_db
+from backend.core.dependencies import get_scoped_db
 from backend.schemas.csv_import import (
     CSVPreviewResponse,
     CSVConfirmRequest,
@@ -31,7 +31,7 @@ router = APIRouter(
 )
 async def preview_csv_import(
     file: UploadFile = File(..., description="CSV file containing transactions to import."),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_scoped_db),
 ):
     """Parses an uploaded CSV file and returns diagnostic row-level previews."""
     try:
@@ -63,7 +63,7 @@ async def preview_csv_import(
 )
 def confirm_csv_import(
     payload: CSVConfirmRequest,
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_scoped_db),
 ):
     """Executes atomic database transaction committing staged preview rows."""
     try:
@@ -109,7 +109,7 @@ async def direct_csv_import(
         True,
         description="Whether to skip invalid rows and import the remaining valid ones.",
     ),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_scoped_db),
 ):
     """Single-step direct import endpoint."""
     try:
@@ -139,10 +139,11 @@ async def direct_csv_import(
     status_code=status.HTTP_200_OK,
     summary="Get status of a staged import session",
 )
-def get_import_session_status(import_id: str):
+def get_import_session_status(import_id: str, db: Session = Depends(get_scoped_db)):
     """Retrieves session status for a staged import ID."""
     staged = staging_storage.get(import_id)
-    if not staged:
+    if (not staged or staged.user_id != db.info["user_id"]
+            or staged.workspace_user_id != db.info.get("scope_user_id")):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Import session '{import_id}' not found or has expired.",

@@ -137,7 +137,7 @@ We adhere to the [Conventional Commits](https://www.conventionalcommits.org/) st
 ### Frontend Guidelines
 1. **Maintain Visual Design:** Preserve existing styling, color scheme, and component hierarchies in `frontend/src/`.
 2. **API Communication:** Use environment variables (`VITE_API_URL`) rather than hardcoding `http://localhost:8000`.
-3. **Linting:** Run `npm run lint` (using Oxlint) to verify frontend code quality.
+3. **Linting:** Run `npm run lint` (using ESLint) to verify frontend code quality.
 
 ---
 

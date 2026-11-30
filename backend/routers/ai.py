@@ -5,7 +5,7 @@ import re
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-from backend.database.connection import get_db
+from backend.core.dependencies import get_scoped_db
 from backend.schemas.ai import AIChatRequest, AIChatResponse
 from backend.services.ai_service import AIService
 
@@ -32,7 +32,7 @@ router = APIRouter(
 )
 def chat_with_assistant(
     payload: AIChatRequest,
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_scoped_db),
 ):
     try:
         return AIService.answer_query(db, user_message=payload.message)

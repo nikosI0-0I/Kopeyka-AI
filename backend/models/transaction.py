@@ -6,12 +6,13 @@ from typing import TYPE_CHECKING
 from sqlalchemy import String, Integer, Date, DateTime, Numeric, ForeignKey, CheckConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from backend.database.base import Base
+from backend.models.ownership import OwnedRecord
 
 if TYPE_CHECKING:
     from backend.models.category import Category
 
 
-class Transaction(Base):
+class Transaction(OwnedRecord, Base):
     """Represents a financial transaction (income or expense)."""
 
     __tablename__ = "transactions"

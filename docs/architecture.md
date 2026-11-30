@@ -1,3 +1,5 @@
+> Multi-user update: business endpoints now require Bearer authentication and user ownership. See [authentication.md](authentication.md) and the root README for the current account, calendar, and deployment behavior.
+
 # Kopeyka AI — System Architecture
 
 

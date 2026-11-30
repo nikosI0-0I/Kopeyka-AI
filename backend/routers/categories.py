@@ -4,7 +4,7 @@ from typing import List, Literal, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
-from backend.database.connection import get_db
+from backend.core.dependencies import get_scoped_db
 from backend.schemas.category import CategoryCreate, CategoryUpdate, CategoryResponse
 from backend.services.category_service import CategoryService
 
@@ -23,7 +23,7 @@ router = APIRouter(
 )
 def create_category(
     payload: CategoryCreate,
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_scoped_db),
 ):
     try:
         return CategoryService.create_category(db, payload)
@@ -46,7 +46,7 @@ def list_categories(
         None,
         description="Filter categories by classification type.",
     ),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_scoped_db),
 ):
     return CategoryService.get_categories(db, category_type=type)
 
@@ -60,7 +60,7 @@ def list_categories(
 )
 def get_category(
     id: int,
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_scoped_db),
 ):
     category = CategoryService.get_category_by_id(db, id)
     if not category:
@@ -81,7 +81,7 @@ def get_category(
 def update_category(
     id: int,
     payload: CategoryUpdate,
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_scoped_db),
 ):
     try:
         updated = CategoryService.update_category(db, id, payload)
@@ -106,7 +106,7 @@ def update_category(
 )
 def delete_category(
     id: int,
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_scoped_db),
 ):
     try:
         success = CategoryService.delete_category(db, id)

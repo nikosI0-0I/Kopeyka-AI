@@ -4,7 +4,7 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
-from backend.database.connection import get_db
+from backend.core.dependencies import get_scoped_db
 from backend.schemas.budget import BudgetCreate, BudgetUpdate, BudgetResponse
 from backend.services.budget_service import BudgetService
 
@@ -23,7 +23,7 @@ router = APIRouter(
 )
 def create_budget(
     payload: BudgetCreate,
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_scoped_db),
 ):
     try:
         return BudgetService.create_budget(db, payload)
@@ -58,7 +58,7 @@ def list_budgets(
         None,
         description="Filter budgets by category ID.",
     ),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_scoped_db),
 ):
     return BudgetService.get_budgets(
         db=db,
@@ -77,7 +77,7 @@ def list_budgets(
 )
 def get_budget(
     id: int,
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_scoped_db),
 ):
     budget = BudgetService.get_budget_by_id(db, id)
     if not budget:
@@ -98,7 +98,7 @@ def get_budget(
 def update_budget(
     id: int,
     payload: BudgetUpdate,
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_scoped_db),
 ):
     try:
         updated = BudgetService.update_budget(db, id, payload)
@@ -123,7 +123,7 @@ def update_budget(
 )
 def delete_budget(
     id: int,
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_scoped_db),
 ):
     success = BudgetService.delete_budget(db, id)
     if not success:

@@ -16,7 +16,7 @@ class CategoryService:
     def create_category(db: Session, payload: CategoryCreate) -> Category:
         """Creates a new category, ensuring name uniqueness."""
         name_clean = payload.name.strip()
-        existing = db.query(Category).filter(Category.name.ilike(name_clean)).first()
+        existing = db.query(Category).filter(Category.name.ilike(name_clean), Category.user_id == db.info.get("scope_user_id", db.info["user_id"])).first()
         if existing:
             raise ValueError(f"Category with name '{name_clean}' already exists.")
 
@@ -60,6 +60,7 @@ class CategoryService:
             conflict = db.query(Category).filter(
                 Category.name.ilike(new_name),
                 Category.id != category_id,
+                Category.user_id == cat.user_id,
             ).first()
             if conflict:
                 raise ValueError(f"Category with name '{new_name}' already exists.")

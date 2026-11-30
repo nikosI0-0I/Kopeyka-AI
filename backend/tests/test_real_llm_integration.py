@@ -8,7 +8,7 @@ import os
 import pytest
 from backend.core.config import settings
 from backend.core.llm_client import LLMClient
-from backend.database.connection import SessionLocal
+from backend.tests.helpers import SessionLocal
 from backend.services.ai_service import AIService
 
 

@@ -44,6 +44,7 @@ class BudgetService:
 
         return {
             "id": budget.id,
+            "user_id": budget.user_id,
             "category_id": budget.category_id,
             "category_name": category_name,
             "monthly_limit": budget.monthly_limit,
@@ -83,6 +84,7 @@ class BudgetService:
 
         budget = Budget(
             category_id=payload.category_id,
+            user_id=category.user_id,
             monthly_limit=payload.monthly_limit,
             month=payload.month,
             year=payload.year,

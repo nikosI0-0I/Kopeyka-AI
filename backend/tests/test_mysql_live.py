@@ -4,7 +4,8 @@ from datetime import date
 from decimal import Decimal
 import pytest
 from sqlalchemy import text
-from backend.database.connection import SessionLocal, engine, check_database_connection
+from backend.database.connection import engine, check_database_connection
+from backend.tests.helpers import SessionLocal
 from backend.database.seed import seed_categories
 from backend.models.category import Category
 from backend.models.transaction import Transaction

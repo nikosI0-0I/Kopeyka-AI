@@ -1,549 +1,151 @@
-# Kopeyka AI
+# KopeykaAIMulti-User
 
-> **Adaptive Personal Finance Management with Integrated AI Assistant**
-> Developed as a group project for the Riga Technical University (RTU) course *Adaptive Data Processing Systems (English)*, Academic Year 26/27-R.
+Kopeyka AI is a personal finance application developed for Riga Technical University's **Adaptive Data Processing Systems (English), 2026/27** course. This refactor extends the existing FastAPI and React application with private accounts, role-based access, an expense planner, and a fully connected English interface.
 
----
+## Features
 
-## 1. Project Overview
+- Register, sign in, rotate JWT access/refresh tokens, and sign out with server-side session revocation.
+- Separate transactions, categories, monthly budgets, analytics, CSV imports, and AI context for every account.
+- Eleven starter categories created atomically with each registration.
+- Administrators can manage users and open any user's workspace. Public registration always creates a normal user.
+- Transaction creation, editing, deletion, filtering, pagination, and CSV preview/confirmation.
+- Monthly calendar with planned amounts, notes, and paid/unpaid status. Plans do not automatically post transactions.
+- Dashboard, budget progress, and the existing database-grounded AI assistant.
+- Burgundy/blush responsive UI, labelled controls, keyboard-accessible dialogs, and reduced-motion support.
 
-**Kopeyka AI** is a personal finance management web application designed to help individuals take control of their financial lives, track income and expenses, monitor category budgets, and analyze spending patterns with the guidance of an integrated AI assistant.
+## Stack
 
-The project directly addresses three core financial problems:
+Python 3.12+, FastAPI, SQLAlchemy, Alembic, bcrypt, PyJWT; SQLite locally and MySQL 8.4 with Docker. React 19, React Router, Vite, Jest, React Testing Library, ESLint. Money is stored as `Numeric(12, 2)`; API amounts are decimal strings.
 
-1. **Lack of visibility into spending:** Transactions are often fragmented across multiple accounts, receipts, a
-nd cash payments.
+## Run locally without Docker
 
-2. **Uncertainty about available funds:** Users struggle to calculate safe-to-spend allowances after accounting for fixed obligations.
+Run backend commands **from the repository root**, not from `backend/`.
 
-3. **Missed financial goals and stress:** Absence of timely alerts, trend insights, and intelligent budgeting leads to overspending.
-
----
-
-## 2. Technology Stack
-
-### Backend
-
-
-- **Language & Runtime:** Python 3.12+
-- **Web Framework:** [FastAPI](https://fastapi.tiangolo.com/) (REST API with automatic OpenAPI / Swagger generation)
-
-- **ASGI Server:** [Uvicorn](https://www.uvicorn.org/)
-
-- **Data Validation & Settings:** [Pydantic v2](https://docs.pydantic.dev/) and `pydantic-settings`
-
-- **ORM & Database Toolkit:** [SQLAlchemy 2.0](https://www.sqlalchemy.org/)
-
-- **Database Migrations:** [Alembic](https://alembic.sqlalchemy.org/)
-
-- **MySQL Driver:** `PyMySQL` with `cryptography`
-
-- **HTTP Client:** [HTTPX](https://www.python-httpx.org/) (for asynchronous / synchronous external LLM communication)
-
-- **Automated Testing:** [pytest](https://docs.pytest.org/) with `StaticPool` SQLite and live MySQL fixtures
-
-### Database
-
-- **Primary Production Database:** MySQL 8.0+ / MariaDB 10.11+
-
-- **Dialect Precision:** `DECIMAL(12, 2)` for all monetary calculations
-
-- **Test Database:** In-memory SQLite with foreign key enforcement and explicit opt-in local fallback
-
-### AI & LLM Integration
-
-- **Default LLM Provider:** Google Gemini API (`gemini-1.5-flash`) via direct REST endpoint using secure HTTP header authentication (`x-goog-api-key`)
-
-- **Alternative Providers:** Pluggable OpenAI-compatible APIs (Groq, OpenAI, or local Ollama endpoints)
-
-### Frontend
-
-- **Framework:** [React 19](https://react.dev/)
-
-- **Build Tool & Dev Server:** [Vite](https://vite.dev/)
-
-- **Linter:** [Oxlint](https://oxc.rs/)
-
-- **Styling:** Custom CSS with dark sidebar and workspace dashboard layout
-
----
-
-## 3. Implemented Features
-
-### Backend Capabilities (Phases 1–7.1 Complete)
-
-- **Modular Architecture:** Layered organization separating models, schemas, database connections, domain services, and API routers.
-
-- **Transaction CRUD (`/transactions`):**
-
-  - Create, read, update (partial), and delete income and expense transactions.
-
-  - Multi-criteria filtering by transaction type (`income`/`expense`), category ID, and date range (`start_date`, `end_date`).
-
-  - Pagination via `skip` and `limit`.
-
-  - Full backward-compatibility translation layer for legacy frontend payloads (mapping `name` $\leftrightarrow$ `description` and signed numbers $\leftrightarrow$ `amount` + `type`).
-
-- **Category Management (`/categories`):**
-
-  - Full CRUD for income and expense categories.
-
-  - Enforced unique category names and database check constraints.
-
-  - Referential integrity: deletion of categories with attached transactions is strictly blocked with HTTP 400.
-
-  - Idempotent database seeding for 11 standard default categories on initial bootstrap.
-
-- **Budget Management & Tracking (`/budgets`):**
-
-  - Create, read, update, and delete monthly budgets.
-
-  - Strict rule: Budgets can only be assigned to expense categories (enforced both at the service layer and via SQLAlchemy ORM event listeners).
-
-  - Uniqueness constraint: exactly one budget per category, month, and year `(category_id, month, year)`.
-
-  - Real-time dynamic spending calculations returned in responses: `spent`, `remaining`, `utilization_percentage`, and boolean `is_over_budget`.
-
-- **Financial Analytics & Reporting (`/analytics`):**
-
-  - `/analytics/overview`: Total income, expenses, current net balance, and savings rate.
-
-  - `/analytics/monthly-summary`: Monthly aggregates and transaction counts for any given month/year.
-
-  - `/analytics/category-breakdown`: Spending/income distribution by category with percentage allocations.
-
-  - `/analytics/monthly-trends`: Multi-month historical trends (configurable `months` parameter).
-
-  - `/analytics/top-expenses`: Ranked largest transactions for a given month/year with category details.
-
-  - `/analytics/comparison`: Month-over-month comparative delta metrics (absolute and percentage changes).
-
-- **AI Financial Assistant (`/ai/chat` & `/assistant/chat`):**
-
-  - Financial domain query answering using verified database metrics (injected via `<financial_context>` delimiters).
-
-  - Security-hardened prompt injection defense treating user queries as untrusted input (`<user_query>` delimiters).
-
-  - Configurable providers (Gemini, OpenAI, Groq) with secure header authentication (`x-goog-api-key`).
-
-- **CSV Transaction Import (`/imports/csv` & `/transactions/import`):**
-
-  - Resilient two-stage import (`POST /imports/csv/preview` $\rightarrow$ `POST /imports/csv/confirm`) and direct single-step import (`POST /transactions/import`).
-
-  - Resilient CSV parsing: gracefully handles extra/missing columns, malformed dates, and non-numeric rows without aborting valid rows.
-
-  - European format support: handles comma decimal separators (`12,50`), thousands separators (`1.250,50`), currency symbols (`€`, `$`, `£`), and signed amounts.
-
-  - Header synonym detection (`date`/`Posting_Date`, `amount`/`Sum`, `description`/`Details`, `category`/`Kategorija`, `type`/`Direction`).
-
-  - Immediate pre-commit duplicate re-checking against database to eliminate race conditions.
-
-  - Double-confirmation prevention and atomic database rollback on insertion errors.
-
-  - 5 MB streaming upload size limit to prevent memory exhaustion attacks.
-
-- **Service Readiness Probing (`/health` & `/ready`):**
-
-  - Probes live database connectivity via `SELECT 1` ping.
-
-  - Returns HTTP 200 when ready, HTTP 503 Service Unavailable when the database is offline (without leaking internal credentials or stack traces).
-
-### Frontend Prototype
-
-- Interactive single-page application shell featuring:
-
-  - Sidebar navigation: **Dashboard**, **Transactions**, **Budgets**, and **AI Assistant**.
-
-  - Local state prototypes for transaction listing, manual entry modal, weekly spending visualization, and an AI chat query box.
-
-  - *(Note: Frontend currently operates on local component state and is prepared for backend API wiring).*
-
----
-
-## 4. Repository Structure
-
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r backend/requirements.txt
+Copy-Item backend/.env.example backend/.env
+python -m alembic upgrade head
+python -m uvicorn backend.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-KopeykaAI/
+On macOS/Linux, activate with `source .venv/bin/activate` and copy with `cp`. SQLite is selected by default; no database server is required. Generate a persistent signing key with `python -c "import secrets; print(secrets.token_urlsafe(48))"` and set `JWT_SECRET` in `backend/.env`. Without it, development generates an ephemeral key and sessions expire when the server restarts.
 
-├── backend/                        # Python FastAPI Backend
-
-│   ├── core/                       # Core configuration and LLM clients
-
-│   │   ├── config.py               # Pydantic Settings and environment validation
-
-│   │   └── llm_client.py           # Google Gemini and OpenAI-compatible client
-
-│   ├── database/                   # Database engine, session lifecycle, and seeding
-
-│   │   ├── base.py                 # SQLAlchemy Declarative Base
-
-│   │   ├── connection.py           # Engine initialization, get_db session dependency
-
-│   │   └── seed.py                 # Idempotent standard category seeder
-
-│   ├── migrations/                 # Alembic database migration environment
-
-│   │   ├── versions/               # Migration revision scripts
-
-│   │   │   └── 242d8672b9ad_initial_schema_categories_transactions_.py
-
-│   │   ├── env.py                  # Alembic runtime environment
-
-│   │   └── script.py.mako          # Migration template
-
-│   ├── models/                     # SQLAlchemy ORM database models
-
-│   │   ├── category.py             # Category model
-
-│   │   ├── transaction.py          # Transaction model (DECIMAL(12,2), check constraints)
-
-│   │   └── budget.py               # Budget model (unique constraint, expense-only check)
-
-│   ├── routers/                    # FastAPI REST API route controllers
-
-│   │   ├── transactions.py         # /transactions endpoints
-
-│   │   ├── categories.py           # /categories endpoints
-
-│   │   ├── budgets.py              # /budgets endpoints
-
-│   │   ├── analytics.py            # /analytics endpoints
-
-│   │   ├── ai.py                   # /ai/chat and /assistant/chat endpoints
-
-│   │   └── imports.py              # /imports/csv and /transactions/import endpoints
-
-│   ├── schemas/                    # Pydantic v2 validation & serialization schemas
-
-│   │   ├── transaction.py          # Transaction request/response schemas
-
-│   │   ├── category.py             # Category request/response schemas
-
-│   │   ├── budget.py               # Budget request/response schemas
-
-│   │   ├── analytics.py            # Analytics metric response schemas
-
-│   │   ├── ai.py                   # AI Assistant request/response schemas
-
-│   │   └── csv_import.py           # CSV import preview and confirmation schemas
-
-│   ├── services/                   # Business logic and domain services
-
-│   │   ├── transaction_service.py  # Transaction querying, filtering, and CRUD
-
-│   │   ├── category_service.py     # Category CRUD and deletion constraint checks
-
-│   │   ├── budget_service.py       # Budget CRUD, calculations, and expense validations
-
-│   │   ├── analytics_service.py    # Analytics aggregations, breakdowns, and deltas
-
-│   │   ├── financial_context_service.py # Verified DB metric extraction for LLM
-
-│   │   ├── ai_service.py           # Prompt assembly and LLM orchestration
-
-│   │   └── csv_import_service.py   # Resilient CSV parsing, staging, and import
-
-│   ├── tests/                      # Automated test suite (85 tests)
-
-│   │   ├── test_transactions_api.py
-
-│   │   ├── test_categories_and_budgets_api.py
-
-│   │   ├── test_analytics_api.py
-
-│   │   ├── test_ai_assistant.py
-
-│   │   ├── test_csv_import.py
-
-│   │   ├── test_database.py
-
-│   │   ├── test_mysql_live.py
-
-│   │   ├── test_verification_phase2.py
-
-│   │   └── test_real_llm_integration.py
-
-│   ├── utils/                      # Helper utilities
-
-│   ├── .env.example                # Backend environment configuration template
-
-│   ├── main.py                     # FastAPI application entrypoint and lifespan hook
-
-│   └── requirements.txt            # Python backend package dependencies
-
-│
-
-├── frontend/                       # React 19 Frontend
-
-│   ├── public/                     # Static web assets
-
-│   ├── src/                        # React source components
-
-│   │   ├── App.jsx                 # Main application dashboard and navigation shell
-
-│   │   ├── App.css                 # Application styling
-
-│   │   ├── main.jsx                # React DOM root entrypoint
-
-│   │   └── index.css               # Global base styles
-
-│   ├── .env.example                # Frontend environment template (VITE_API_URL)
-
-│   ├── index.html                  # HTML5 page template
-
-│   ├── package.json                # NPM package definitions and scripts
-
-│   └── vite.config.js              # Vite configuration
-
-│
-
-├── docs/                           # Project technical documentation
-
-│   ├── architecture.md             # System architecture & data flow diagrams
-
-│   ├── database.md                 # Schema definitions, tables, constraints, migrations
-
-│   ├── api-documentation.md        # Complete REST API reference with payload examples
-
-│   └── team-roles.md               # Team member responsibilities & ownership map
-
-│
-
-├── alembic.ini                     # Root Alembic migration configuration
-
-├── pytest.ini                      # Pytest configuration and marker declarations
-
-├── CONTRIBUTING.md                 # Team contribution guidelines, branching & PR workflow
-
-├── .gitignore                      # Git exclusion rules
-
-└── README.md                       # Root project documentation
-
-```
-
----
-
-## 5. Getting Started & Installation
-
-### Prerequisites
-
-- **Python:** 3.12 or newer
-
-- **Node.js:** 20.x or newer (and `npm`)
-
-- **Database:** MySQL 8.0+ or MariaDB 10.11+ (local or containerized)
-
-- **Git**
-
----
-
-### Step 1: Database Setup
-
-1. Start your local MySQL server (default port `3306`).
-
-2. Log in and create the database:
-
-   ```sql
-
-   CREATE DATABASE kopeyka_ai CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-
-   ```
-
----
-
-### Step 2: Backend Installation and Startup
-
-1. Open a terminal and navigate to the project root:
-
-   ```bash
-
-   cd KopeykaAI
-
-   ```
-
-2. Create a virtual environment and activate it:
-
-   - **Windows (PowerShell):**
-
-     ```powershell
-
-     python -m venv backend/.venv
-
-     .\backend\.venv\Scripts\Activate.ps1
-
-     ```
-
-   - **macOS / Linux:**
-
-     ```bash
-
-     python3 -m venv backend/.venv
-
-     source backend/.venv/bin/activate
-
-     ```
-
-3. Install required Python packages:
-
-   ```bash
-
-   pip install -r backend/requirements.txt
-
-   ```
-
-4. Configure backend environment:
-
-   ```bash
-
-   cp backend/.env.example backend/.env
-
-   ```
-
-   Edit `backend/.env` to configure your database credentials and optional LLM key:
-
-   ```ini
-
-   DB_USER=root
-
-   DB_PASSWORD=your_password
-
-   DB_NAME=kopeyka_ai
-
-   DATABASE_URL=mysql+pymysql://root:your_password@127.0.0.1:3306/kopeyka_ai
-
-   USE_SQLITE_FALLBACK=False
-
-   LLM_API_KEY=your_gemini_api_key_here
-
-   ```
-
-5. Run database migrations and seed default categories:
-
-   ```bash
-
-   alembic upgrade head
-
-   ```
-
-6. Start the FastAPI development server:
-
-   ```bash
-
-   uvicorn backend.main:app --reload --host 127.0.0.1 --port 8000
-
-   ```
-
-   The backend API will be running at `http://127.0.0.1:8000`.
-
----
-
-### Step 3: Frontend Installation and Startup
-
-1. Open a separate terminal window and navigate to the frontend directory:
-
-   ```bash
-
-   cd KopeykaAI/frontend
-
-   ```
-
-2. Configure frontend environment:
-
-   ```bash
-
-   cp .env.example .env
-
-   ```
-
-3. Install Node.js dependencies:
-
-   ```bash
-
-   npm install
-
-   ```
-
-4. Start the Vite development server:
-
-   ```bash
-
-   npm run dev
-
-   ```
-
-   The frontend application will be running at `http://localhost:5173`.
-
----
-
-## 6. Running Automated Tests
-
-The backend test suite contains **85 automated tests** covering database constraints, API endpoints, error handling, analytics calculations, CSV parsing resilience, and AI prompt injection defenses.
-
-Run tests from the repository root with the backend virtual environment active:
-
-### 1. Run SQLite Unit & API Tests (Default offline suite)
+In a second terminal (Node.js 24 recommended):
 
 ```bash
-
-pytest -m "not mysql" -v
-
+cd frontend
+npm ci
+npm run dev
 ```
 
-*Executes 81 unit and API tests against an isolated, fast in-memory SQLite database.*
+Open **http://127.0.0.1:5173** and create an account. Vite proxies `/api` to the backend; `frontend/.env.example` documents the optional API override.
 
-### 2. Run Live MySQL Integration Tests
+Create an administrator explicitly from the repository root:
 
 ```bash
-
-pytest -m mysql -v
-
+python -m backend.manage create-admin
 ```
 
-*Executes tests against the real MySQL server configured in `DATABASE_URL`.*
+The command prompts for name, email, and password without echoing the password. There are no default admin credentials. Sign in with that account to see **Admin Panel**. It supports changing names/roles, disabling or reactivating users, and opening their financial workspaces. A current administrator cannot disable or demote themselves.
 
-### 3. Run the Complete Test Suite
+## Run with Docker Compose
+
+1. Copy `.env.example` to `.env` in the repository root.
+2. Replace `DB_PASSWORD`, `DB_ROOT_PASSWORD`, and `JWT_SECRET` with distinct generated secrets. Placeholder signing keys are rejected in production.
+3. Start the application:
 
 ```bash
-
-pytest -v
-
+docker compose up --build -d
+docker compose exec backend python -m backend.manage create-admin
 ```
 
----
+- App: **http://localhost:8080**
+- Swagger: **http://localhost:8000/docs**
+- Readiness: **http://localhost:8000/ready**
 
-## 7. API Documentation
+Compose runs MySQL, FastAPI, and nginx/React. MySQL data persists in a named volume. Backend migrations run before startup, and health checks order service startup. Both published ports bind only to localhost. Use an HTTPS reverse proxy and set the exact CORS origin before exposing a deployment externally. nginx applies an authentication request rate limit and security headers. The CI workflow builds images; it does **not** publish images or deploy automatically.
 
-FastAPI automatically generates interactive, executable documentation:
+`docker compose down` stops the services without deleting the database volume.
 
-- **Interactive Swagger UI:** [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
+## Existing databases and migrations
 
-- **ReDoc Documentation:** [http://127.0.0.1:8000/redoc](http://127.0.0.1:8000/redoc)
+Back up your database before upgrading. The new Alembic revision follows the existing initial revision, adding `users`, `user_sessions`, `calendar_events`, and non-null `user_id` columns on financial tables. Category names are unique per user.
 
-- **OpenAPI Schema (JSON):** [http://127.0.0.1:8000/openapi.json](http://127.0.0.1:8000/openapi.json)
+Historical records are preserved under an **inactive Legacy workspace** with an unusable password. They are never assigned to the first registrant. An administrator can view and manage these records by opening that workspace. Ownership cannot be changed through ordinary CRUD requests.
 
-For detailed manual request and response payload documentation, refer to [docs/api-documentation.md](file:///c:/Users/nihat/KopeykaAI/docs/api-documentation.md).
+For an existing database previously created using `create_all` rather than Alembic, verify that its schema matches the original initial revision, back it up, then run:
 
----
+```bash
+python -m alembic stamp 242d8672b9ad
+python -m alembic upgrade head
+```
 
-## 8. Current Limitations & Future Roadmap
+Do not stamp an unknown or partially migrated schema. Downgrade is allowed for an empty or legacy-only database; it refuses to discard populated multi-user accounts or calendar plans. Restore the pre-migration backup for a full rollback.
 
-To ensure transparency across the development team, the current state of features is documented below:
+## API and authentication
 
-| Feature Area | Current Status | Planned Next Steps |
+Interactive OpenAPI documentation: **http://127.0.0.1:8000/docs**. Use the Swagger **Authorize** button with your email as the username.
 
-| :--- | :--- | :--- |
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| POST | `/auth/register` | Create a user and starter categories |
+| POST | `/auth/login` | Return access and refresh JWTs |
+| POST | `/auth/refresh` | Rotate both tokens atomically |
+| POST | `/auth/logout` | Revoke the session |
+| GET | `/users/me` | Current active user's profile |
+| GET / PATCH | `/admin/users`, `/admin/users/{id}` | Administrator account management |
+| GET / POST | `/transactions`, `/categories`, `/budgets`, `/calendar` | List/create owned records |
+| GET / PUT / DELETE | `/{resource}/{id}` | Read/update/delete an owned record |
+| POST | `/imports/csv/preview`, `/imports/csv/confirm` | Preview and confirm CSV import |
+| POST | `/transactions/import` | Direct CSV import |
+| GET | `/analytics/*` | Scoped financial summaries |
+| POST | `/ai/chat` | AI response using the current workspace |
 
-| **Frontend-Backend Link** | Frontend UI prototype with local React state. | Connect React components to FastAPI endpoints via standard `fetch`/`axios` client hooks. |
+All business routes require `Authorization: Bearer <access_token>`. The root, health/readiness, authentication, and OpenAPI routes are public. See [Authentication and request examples](docs/authentication.md).
 
-| **Authentication & Users** | Single-workspace model; endpoints are currently public. | Implement JWT user authentication, password hashing, and user-isolated multi-tenancy. |
+Administrators using the API directly can access all financial records. To operate within one workspace, send `X-Workspace-User: <user_id>`. The UI always selects a specific workspace. Ordinary users cannot select another account. Cross-user record lookups return 404.
 
-| **CSV Staging Storage** | Thread-safe in-memory staging with 1-hour TTL. | Migrate staged import storage to a dedicated MySQL staging table or Redis for multi-worker deployments. |
+## CSV example
 
-| **Live LLM External Key** | Tested with comprehensive mock suite; 2 live integration tests skip when `LLM_API_KEY` is unset. | Supply a live Gemini API key in production `.env` to activate external query execution. |
+```csv
+date,amount,description,category,type
+2026-11-30,48.50,Weekly groceries,Food & Groceries,expense
+2026-11-30,2000.00,Monthly salary,Salary,income
+```
 
----
+The existing parser supports alternate headers, European decimal formats, and duplicate checks. The UI previews counts and row errors, then imports valid rows while skipping duplicates and invalid rows. Import previews belong to their creator and selected workspace.
 
-## 9. Contributing & Team Guidelines
+## AI configuration
 
-Please read [CONTRIBUTING.md](file:///c:/Users/nihat/KopeykaAI/CONTRIBUTING.md) for details on our code style, Git branching conventions, Pull Request workflow, and automated test requirements before submitting any changes.
+The inherited client currently uses **Google Gemini**. Set `LLM_API_KEY` and an available `LLM_MODEL` in `backend/.env` or Compose's root `.env`. The example selects `gemini-2.5-flash-lite`; model availability depends on your provider account. The default follows the available Flash-Lite model listed in [Google's lifecycle documentation](https://aistudio.google.com/docs/deprecations). No external key is bundled. Without a key the assistant returns a clear service-unavailable message; finance features continue working.
+
+The selected workspace's financial summaries are sent to the configured AI provider when a user asks a question. The client renders responses as plain text. Mocked tests verify that another user's amounts do not enter that context.
+
+## Tests and CI
+
+```bash
+python -m pytest -q
+python -m flake8 backend
+cd frontend
+npm test
+npm run lint
+npm run build
+```
+
+The default test suite isolates SQLite databases and skips live MySQL/LLM tests when their settings are absent. The original regression assertions are retained; their fixtures now create an owner and authenticate API requests. New tests use actual tokens and independent accounts.
+
+To run live MySQL tests, point `TEST_DATABASE_URL` at a **dedicated disposable test database**, migrate it with `DATABASE_URL` set to that same URL, then run `python -m pytest -m mysql`. Never use a production database for tests.
+
+GitHub Actions runs Python tests/flake8, `npm ci`, Jest, ESLint, the frontend build, Docker image builds, and a separate MySQL integration job. Push triggers target `refactor` and `codex/**`; pull requests are also checked. No push/deploy credentials are needed.
+
+## Operational boundaries
+
+- CSV previews use the inherited in-memory staging store with a one-hour TTL. Run one backend worker, as Compose does. Restarting loses unconfirmed previews. Move staging to shared database/Redis storage before adding replicas.
+- JWTs are stored in browser localStorage as requested. This requires strong XSS prevention; the production nginx configuration includes a CSP. A future HttpOnly-cookie design would reduce token exposure to browser scripts.
+- Disabling an account or changing its role revokes all its sessions. Records are preserved; user management deliberately avoids destructive account deletion.
+- Email syntax is validated, but email verification, password reset, MFA, and recurring calendar rules are outside this implementation.
+- All documentation and UI in this refactor are in English. The separate `website/` landing-page directory is preserved.
+
+See [validation results and environment limits](docs/validation.md) and [CONTRIBUTING.md](CONTRIBUTING.md) for team practices.

@@ -48,6 +48,7 @@ class TransactionService:
             description=payload.description,
             date=payload.date,
             category_id=category.id,
+            user_id=category.user_id,
         )
         db.add(tx)
         db.commit()

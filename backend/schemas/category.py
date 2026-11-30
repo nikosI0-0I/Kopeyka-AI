@@ -47,6 +47,7 @@ class CategoryResponse(BaseModel):
 
     model_config = ConfigDict(from_attributes=True)
 
+    user_id: int = Field(..., description="Owning account ID.")
     id: int = Field(..., description="Unique category identifier.")
     name: str = Field(..., description="Category name.")
     type: Literal["income", "expense"] = Field(..., description="Category type.")

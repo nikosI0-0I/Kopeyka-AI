@@ -1,10 +1,11 @@
+from backend.tests.helpers import SessionLocal
 """Tests for database models, constraints, relationships, and idempotent seeding."""
 
 from datetime import date
 from decimal import Decimal
 import pytest
 from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
+from backend.tests.helpers import sessionmaker
 from sqlalchemy.exc import IntegrityError
 
 from backend.database.base import Base

@@ -13,7 +13,7 @@ from datetime import date
 from decimal import Decimal
 import pytest
 from sqlalchemy import create_engine, inspect, text
-from sqlalchemy.orm import sessionmaker
+from backend.tests.helpers import sessionmaker
 from sqlalchemy.exc import IntegrityError
 from alembic.config import Config
 from alembic import command

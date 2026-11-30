@@ -16,12 +16,13 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
 from backend.database.base import Base
+from backend.models.ownership import OwnedRecord
 
 if TYPE_CHECKING:
     from backend.models.category import Category
 
 
-class Budget(Base):
+class Budget(OwnedRecord, Base):
     """Represents a monthly spending limit for a specific expense category."""
 
     __tablename__ = "budgets"

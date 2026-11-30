@@ -2,7 +2,13 @@
 
 from contextlib import asynccontextmanager
 import logging
-from fastapi import FastAPI, Response, status
+from fastapi import FastAPI, Response, status, Request
+from fastapi.responses import JSONResponse
+from sqlalchemy.exc import IntegrityError
+from backend.core.config import settings
+from backend.routers.auth import router as auth_router
+from backend.routers.users import router as users_router
+from backend.routers.calendar import router as calendar_router
 from fastapi.middleware.cors import CORSMiddleware
 
 from backend.database.connection import init_db, check_database_connection
@@ -20,14 +26,15 @@ logger = logging.getLogger(__name__)
 async def lifespan(app: FastAPI):
     """Application lifecycle hook: runs database table verification and seeding on startup."""
     try:
-        init_db(seed=True)
+        if settings.ENVIRONMENT != "production":
+            init_db(seed=False)
     except Exception as exc:
         logger.warning(f"Could not automatically initialize database on startup: {exc}")
     yield
 
 
 app = FastAPI(
-    title="Kopeyka AI API",
+    title="KopeykaAIMulti-User",
     description="Backend REST API for Kopeyka AI Personal Finance Management",
     version="0.2.0",
     lifespan=lifespan,
@@ -36,14 +43,20 @@ app = FastAPI(
 # CORS middleware allowing requests from React frontend
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-    ],
+    allow_origins=settings.CORS_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+@app.exception_handler(IntegrityError)
+async def integrity_error(request: Request, exc: IntegrityError):
+    return JSONResponse(status_code=409, content={"detail": "This change conflicts with an existing record."})
+
+
+app.include_router(auth_router)
+app.include_router(users_router)
+app.include_router(calendar_router)
 
 # Mount modular routers
 app.include_router(transactions_router)

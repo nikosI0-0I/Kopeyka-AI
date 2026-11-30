@@ -8,14 +8,14 @@ to SQLite.
 import logging
 import re
 from typing import Generator, Tuple
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine, text, event
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import sessionmaker, Session
 from sqlalchemy.exc import OperationalError, SQLAlchemyError
 
 from backend.core.config import settings
 from backend.database.base import Base
-from backend.database.seed import seed_categories
+import backend.models  # noqa: F401
 
 logger = logging.getLogger(__name__)
 
@@ -32,10 +32,14 @@ def mask_db_url(url_str: str) -> str:
 def create_db_engine(db_url: str):
     """Creates a SQLAlchemy engine with connection parameters tailored to the dialect."""
     if db_url.startswith("sqlite"):
-        return create_engine(
+        sqlite_engine = create_engine(
             db_url,
             connect_args={"check_same_thread": False},
         )
+        @event.listens_for(sqlite_engine, "connect")
+        def enable_foreign_keys(connection, record):
+            connection.execute("PRAGMA foreign_keys=ON")
+        return sqlite_engine
     return create_engine(
         db_url,
         pool_pre_ping=True,
@@ -117,7 +121,4 @@ def init_db(seed: bool = True) -> None:
     """Creates database tables and optionally seeds default categories."""
     logger.info("Creating database tables if not present...")
     Base.metadata.create_all(bind=engine)
-    if seed:
-        with SessionLocal() as db:
-            seed_categories(db)
     logger.info("Database initialization complete.")

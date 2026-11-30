@@ -125,6 +125,7 @@ class TransactionResponse(BaseModel):
 
     model_config = ConfigDict(from_attributes=True)
 
+    user_id: int = Field(..., description="Owning account ID.")
     id: int = Field(..., description="Unique database identifier.")
     amount: Decimal = Field(..., description="Monetary value.")
     type: Literal["income", "expense"] = Field(..., description="Income or expense classification.")
@@ -152,6 +153,7 @@ class TransactionResponse(BaseModel):
 
             return {
                 "id": data.id,
+                "user_id": data.user_id,
                 "amount": amt,
                 "type": ttype,
                 "description": desc,

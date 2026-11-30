@@ -1,3 +1,5 @@
+from backend.tests.helpers import authenticate_test_client
+from backend.tests.helpers import SessionLocal
 """Automated test suite for Phase 3: Transaction CRUD API and business logic."""
 
 from datetime import date, timedelta
@@ -5,12 +7,12 @@ from decimal import Decimal
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
+from backend.tests.helpers import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from backend.main import app
 from backend.database.base import Base
-from backend.database.connection import get_db, SessionLocal
+from backend.database.connection import get_db
 from backend.database.seed import seed_categories
 from backend.models.category import Category
 from backend.models.transaction import Transaction
@@ -43,6 +45,7 @@ def api_client():
 
     app.dependency_overrides[get_db] = override_get_db
     with TestClient(app) as client:
+        authenticate_test_client(client)
         yield client
 
     app.dependency_overrides.clear()
@@ -271,6 +274,7 @@ def test_pagination(api_client):
 def test_mysql_persistence_via_api():
     """Executes live API operations against the real MySQL server."""
     with TestClient(app) as client:
+        authenticate_test_client(client)
         # Create transaction against real MySQL
         create_res = client.post(
             "/transactions",

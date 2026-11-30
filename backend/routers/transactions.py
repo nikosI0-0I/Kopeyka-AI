@@ -5,7 +5,7 @@ from typing import List, Literal, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
-from backend.database.connection import get_db
+from backend.core.dependencies import get_scoped_db
 from backend.schemas.transaction import (
     TransactionCreate,
     TransactionUpdate,
@@ -28,7 +28,7 @@ router = APIRouter(
 )
 def create_transaction(
     payload: TransactionCreate,
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_scoped_db),
 ):
     try:
         tx = TransactionService.create_transaction(db, payload)
@@ -66,7 +66,7 @@ def list_transactions(
         None,
         description="Filter transactions occurring on or before this date.",
     ),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_scoped_db),
 ):
     return TransactionService.get_transactions(
         db=db,
@@ -88,7 +88,7 @@ def list_transactions(
 )
 def get_transaction(
     id: int,
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_scoped_db),
 ):
     tx = TransactionService.get_transaction_by_id(db, id)
     if not tx:
@@ -109,7 +109,7 @@ def get_transaction(
 def update_transaction(
     id: int,
     payload: TransactionUpdate,
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_scoped_db),
 ):
     try:
         updated = TransactionService.update_transaction(db, id, payload)
@@ -134,7 +134,7 @@ def update_transaction(
 )
 def delete_transaction(
     id: int,
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_scoped_db),
 ):
     success = TransactionService.delete_transaction(db, id)
     if not success:

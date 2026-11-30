@@ -1,0 +1,30 @@
+# Refactor validation
+
+Validated locally on Windows on 2026-11-30.
+
+| Check | Result |
+| --- | --- |
+| Backend `python -m pytest -q` | 116 passed, 3 skipped |
+| Backend `python -m flake8 backend` | Passed configured correctness checks |
+| Alembic upgrade and `alembic check` | Passed on SQLite; no schema drift |
+| Legacy-data migration regression | Existing records preserved in disabled legacy workspace |
+| Clean frontend `npm ci` | Passed |
+| Jest / React Testing Library | 13 tests passed |
+| ESLint | Passed |
+| Vite production build | Passed |
+| `git diff --check` | Passed |
+| `npm audit --omit=dev` | No reported vulnerabilities |
+
+Browser checks covered registration, login, a private dashboard, transaction creation, calendar creation and paid status, logout, the admin directory, and opening another user's workspace. Desktop and mobile layouts were inspected; the mobile dashboard chart fits without horizontal overflow.
+
+Backend tests cover token validation, rotation and revocation; inactive accounts; admin/user boundaries; cross-user record and aggregate isolation; CSV staging ownership and limits; calendar CRUD; and AI context isolation with a mocked provider. Frontend tests cover form validation, private/admin routes, refresh and retry, concurrent refresh requests, and refresh failures.
+
+## Checks requiring another environment
+
+- Docker is not installed locally, so Docker image builds and the Compose stack have not been executed here.
+- Live MySQL tests and two live AI tests were skipped. No external AI credentials were supplied.
+- The GitHub Actions workflow includes Docker builds and a MySQL integration job, but has not run remotely because this work has not been pushed.
+- Pytest reports six upstream FastAPI/Starlette deprecation warnings, with no failures.
+- The complete npm audit reports 18 moderate findings through development-only Jest dependencies (`glob` / `minimatch`). No runtime dependencies are affected in the current audit. npm's proposed complete fix changes the Jest major version; it was not applied automatically. Review these tooling updates before using untrusted test projects or glob patterns.
+
+This record describes verified behavior, not a production deployment or a complete security audit.

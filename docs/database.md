@@ -1,3 +1,5 @@
+> Multi-user update: business endpoints now require Bearer authentication and user ownership. See [authentication.md](authentication.md) and the root README for the current account, calendar, and deployment behavior.
+
 # Kopeyka AI — Database Architecture & Schema Reference
 
 This document provides a comprehensive technical reference for the Kopeyka AI database design, schema tables, column types, relationships, constraints, and migration procedures.

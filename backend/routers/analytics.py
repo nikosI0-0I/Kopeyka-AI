@@ -4,7 +4,7 @@ from typing import Literal, Optional
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
-from backend.database.connection import get_db
+from backend.core.dependencies import get_scoped_db
 from backend.schemas.analytics import (
     OverviewResponse,
     MonthlySummaryResponse,
@@ -28,7 +28,7 @@ router = APIRouter(
     summary="Get overall financial health overview",
     description="Calculates cumulative total income, total expenses, net balance, and overall savings rate.",
 )
-def get_overview(db: Session = Depends(get_db)):
+def get_overview(db: Session = Depends(get_scoped_db)):
     return AnalyticsService.get_overview(db)
 
 
@@ -42,7 +42,7 @@ def get_overview(db: Session = Depends(get_db)):
 def get_monthly_summary(
     month: int = Query(..., ge=1, le=12, description="Target calendar month (1-12)."),
     year: int = Query(..., ge=2000, le=2100, description="Target calendar year."),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_scoped_db),
 ):
     return AnalyticsService.get_monthly_summary(db, month=month, year=year)
 
@@ -71,7 +71,7 @@ def get_category_breakdown(
         le=2100,
         description="Optional year filter.",
     ),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_scoped_db),
 ):
     return AnalyticsService.get_category_breakdown(
         db,
@@ -95,7 +95,7 @@ def get_monthly_trends(
         le=60,
         description="Number of past calendar months to include in the timeline.",
     ),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_scoped_db),
 ):
     return AnalyticsService.get_monthly_trends(db, months=months)
 
@@ -126,7 +126,7 @@ def get_top_expenses(
         le=2100,
         description="Optional year filter.",
     ),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_scoped_db),
 ):
     return AnalyticsService.get_top_expenses(
         db,
@@ -146,6 +146,6 @@ def get_top_expenses(
 def get_monthly_comparison(
     month: int = Query(..., ge=1, le=12, description="Selected month to compare."),
     year: int = Query(..., ge=2000, le=2100, description="Selected year to compare."),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_scoped_db),
 ):
     return AnalyticsService.get_monthly_comparison(db, month=month, year=year)

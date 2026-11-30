@@ -100,7 +100,10 @@ class StagedImport:
         rows: List[CSVRowPreview],
         detected_columns: Dict[str, str],
         ttl_seconds: int = 3600,
+        user_id: int | None = None,
     ):
+        self.user_id = user_id
+        self.workspace_user_id = None
         self.import_id = import_id
         self.filename = filename
         self.rows = rows
@@ -400,6 +403,9 @@ class CSVImportService:
                 # Skip empty lines
                 continue
 
+            if len(rows_preview) >= settings.MAX_CSV_IMPORT_ROWS:
+                raise ValueError(f"CSV exceeds the {settings.MAX_CSV_IMPORT_ROWS} row limit.")
+
             row_errors: List[CSVRowValidationError] = []
             sanitized_raw: Dict[str, Any] = {}
             extra_values: List[str] = []
@@ -531,11 +537,13 @@ class CSVImportService:
 
         import_id = str(uuid.uuid4())
         staged = StagedImport(
+            user_id=db.info.get("user_id"),
             import_id=import_id,
             filename=filename,
             rows=rows_preview,
             detected_columns=detected_columns,
         )
+        staged.workspace_user_id = db.info.get("scope_user_id")
         staging_storage.save(staged)
 
         return CSVPreviewResponse(
@@ -564,10 +572,13 @@ class CSVImportService:
         - Rolls back all insertions on database failure.
         """
         staged = staging_storage.get(payload.import_id)
-        if not staged:
+        if (not staged or staged.user_id != db.info.get("user_id")
+                or staged.workspace_user_id != db.info.get("scope_user_id")):
             raise ValueError(f"Import session '{payload.import_id}' not found or has expired.")
 
         with staged.lock:
+            if not payload.skip_invalid and any(not row.is_valid for row in staged.rows):
+                raise ValueError("Import contains invalid rows; correct them or enable skip_invalid.")
             if staged.status == "CONFIRMED":
                 return CSVImportSummaryResponse(
                     import_id=payload.import_id,
@@ -630,6 +641,7 @@ class CSVImportService:
                     description=row.description,
                     date=row.date,
                     category_id=row.category_id,
+                    user_id=db.query(Category).filter(Category.id == row.category_id).one().user_id,
                 )
                 db.add(tx)
                 db.flush()

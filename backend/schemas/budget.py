@@ -70,6 +70,7 @@ class BudgetResponse(BaseModel):
 
     model_config = ConfigDict(from_attributes=True)
 
+    user_id: int = Field(..., description="Owning account ID.")
     id: int = Field(..., description="Unique budget identifier.")
     category_id: int = Field(..., description="Category foreign key ID.")
     category_name: Optional[str] = Field(default=None, description="Resolved category name.")

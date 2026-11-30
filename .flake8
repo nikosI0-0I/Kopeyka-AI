@@ -1,0 +1,6 @@
+[flake8]
+max-line-length = 120
+# Enforce syntax and undefined-name errors across new and legacy Python code.
+# Existing historical formatting is retained to keep this refactor reviewable.
+select = E9,F63,F7,F82
+exclude = .git,.venv,.tools,node_modules
